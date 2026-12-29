@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2a3f58">
+  <title>Aufgabenhelfer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Fehlerseite, falls manifest.js fehlt oder fehlerhaft ist -->
+  <main class="seite" id="seite-fehler" hidden>
+    <h1>Die Aufgaben fehlen</h1>
+    <p>Die Datei manifest.js konnte nicht gelesen werden oder enthält keine Aufgaben.
+      Bitte prüfe, ob sie nur die Liste AUFGABEN enthält und ob zwischen allen
+      Einträgen ein Komma steht.</p>
+  </main>
+
+  <!-- Seite 1: Vorlage wählen -->
+  <main class="seite" id="seite-vorlagen" hidden>
+    <h1>Vorlage wählen</h1>
+    <p class="meldung" role="status"></p>
+    <ul class="vorlagen" id="vorlagen-liste"></ul>
+    <div class="fusszeile">
+      <button type="button" class="knopf haupt" id="neue-vorlage">Neue Vorlage</button>
+    </div>
+  </main>
+
+  <!-- Seite 2: Zeitmodus -->
+  <main class="seite" id="seite-zeitmodus" hidden>
+    <h1>Wie soll die Zeit laufen?</h1>
+    <p class="meldung" role="status"></p>
+    <div class="auswahl" role="radiogroup" aria-label="Zeitmodus">
+      <label><input type="radio" name="zeitmodus" value="gesamt"> Gesamtzeit für alle Aufgaben</label>
+      <label><input type="radio" name="zeitmodus" value="je_aufgabe"> Countdown je Aufgabe</label>
+      <label><input type="radio" name="zeitmodus" value="keine"> Keine Zeitvorgabe</label>
+    </div>
+    <div class="fusszeile">
+      <button type="button" class="knopf" data-zurueck id="zeitmodus-zurueck">Zurück</button>
+      <button type="button" class="knopf haupt" data-weiter>Weiter</button>
+    </div>
+  </main>
+
+  <!-- Seite 3: Aufgaben wählen -->
+  <main class="seite" id="seite-aufgaben" hidden>
+    <h1>Aufgaben wählen</h1>
+    <div class="auswahl-kopf">
+      <div class="leiste" id="auswahl-leiste"></div>
+      <div class="minuten-zeile" id="minuten-zeile">
+        <label for="aufgabe-minuten" id="minuten-text"></label>
+        <input type="number" id="aufgabe-minuten" min="1" step="1" inputmode="numeric" autocomplete="off">
+      </div>
+      <p class="meldung" role="status"></p>
+    </div>
+    <div class="raster" id="aufgaben-raster"></div>
+    <div class="fusszeile">
+      <button type="button" class="knopf" data-zurueck>Zurück</button>
+      <button type="button" class="knopf" id="letzte-entfernen">Letzte entfernen</button>
+      <button type="button" class="knopf haupt" data-weiter id="aufgaben-fertig">Alle Aufgaben eingegeben</button>
+    </div>
+  </main>
+
+  <!-- Seite 4: Gesamtzeit -->
+  <main class="seite" id="seite-gesamtzeit" hidden>
+    <h1>Gesamtzeit</h1>
+    <div class="feld">
+      <label for="gesamt-minuten">Minuten für alle Aufgaben zusammen</label>
+      <input type="number" id="gesamt-minuten" min="1" step="1" inputmode="numeric" autocomplete="off">
+      <p class="hilfe">Ganze Zahl, mindestens 1</p>
+    </div>
+    <div class="fusszeile">
+      <button type="button" class="knopf" data-zurueck>Zurück</button>
+      <button type="button" class="knopf haupt" data-weiter id="gesamtzeit-weiter">Weiter</button>
+    </div>
+  </main>
+
+  <!-- Seite 5: Speichern und Starten -->
+  <main class="seite" id="seite-speichern" hidden>
+    <h1>Alles bereit?</h1>
+    <section class="karte">
+      <p class="zeitmodus-text" id="zusammenfassung-zeit"></p>
+      <div class="icons" id="zusammenfassung-aufgaben"></div>
+    </section>
+    <label class="schalter"><input type="checkbox" id="vorlesen"> Aufgabe vorlesen</label>
+    <form class="feld" id="speichern-formular" novalidate>
+      <label for="vorlagen-name">Name der Vorlage</label>
+      <input type="text" id="vorlagen-name" maxlength="60" autocomplete="off">
+      <p class="meldung" role="status"></p>
+      <button type="submit" class="knopf">Als Vorlage speichern</button>
+    </form>
+    <div class="fusszeile">
+      <button type="button" class="knopf gross" data-zurueck>Zurück</button>
+      <button type="button" class="knopf haupt gross" id="start">Start</button>
+    </div>
+  </main>
+
+  <!-- Ablauf für das Kind -->
+  <main class="ablauf" id="seite-ablauf" hidden>
+    <div class="ablauf-kopf">
+      <div class="leiste" id="ablauf-leiste"></div>
+      <button type="button" class="eltern-ecke" id="eltern-ecke" aria-label="Eltern-Menü, lange drücken"></button>
+    </div>
+    <div class="zeit" id="zeit">
+      <div class="balken"><div class="balken-fuellung" id="balken-fuellung"></div></div>
+      <span class="restzeit" id="restzeit"></span>
+    </div>
+    <p class="zeit-hinweis" id="zeit-hinweis" hidden>Die Zeit ist um. Mach ruhig weiter!</p>
+    <div class="ablauf-haupt">
+      <button type="button" class="aktuelle-aufgabe" id="aktuelle-aufgabe">
+        <span class="grosses-bild" id="grosses-bild"></span>
+        <span class="grosser-name" id="grosser-name"></span>
+      </button>
+      <button type="button" class="fertig" id="fertig">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg>
+        Fertig
+      </button>
+    </div>
+
+    <div class="ueberlagerung" id="pause-anzeige" hidden>
+      <div class="dialog">
+        <h2>Pause</h2>
+        <button type="button" class="knopf haupt" id="fortsetzen">Fortsetzen</button>
+      </div>
+    </div>
+
+    <div class="ueberlagerung" id="eltern-menue" hidden>
+      <div class="dialog" role="dialog" aria-label="Eltern-Menü">
+        <h2>Eltern-Menü</h2>
+        <button type="button" class="knopf" id="menue-pause">Pause</button>
+        <button type="button" class="knopf" id="menue-vorherige">Zurück zur vorherigen Aufgabe</button>
+        <button type="button" class="knopf" id="menue-naechste">Weiter zur nächsten Aufgabe</button>
+        <button type="button" class="knopf gefahr" id="menue-abbrechen">Abbrechen</button>
+        <button type="button" class="knopf haupt" id="menue-schliessen">Schließen</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Abschlussbildschirm -->
+  <main class="abschluss" id="seite-abschluss" hidden>
+    <div class="konfetti" id="konfetti" aria-hidden="true"></div>
+    <svg class="stern" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M50 8 L62 36 L93 39 L70 60 L77 91 L50 75 L23 91 L30 60 L7 39 L38 36 Z"/>
+    </svg>
+    <h1>Super gemacht!</h1>
+    <p id="gesamtdauer"></p>
+    <button type="button" class="knopf haupt gross" id="zum-anfang">Zum Anfang</button>
+  </main>
+
+  <script src="manifest.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,345 @@
+/* Farben sind aus den Aufgabenbildern übernommen: dunkelblauer Rahmen,
+   cremefarbene Fläche, Salbeigrün. Bewusst ohne neuere CSS-Funktionen
+   (kein flex-gap, aspect-ratio, clamp), damit altes Chrome mitkommt. */
+:root {
+  --tinte: #2a3f58;
+  --tinte-hell: #56697f;
+  --creme: #f8edd3;
+  --grund: #e3ecf0;
+  --flaeche: #ffffff;
+  --linie: #b9c8d2;
+  --gruen: #2f7d4a;
+  --gelb: #f0b429;
+  --rot: #cf4436;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--grund);
+  color: var(--tinte);
+  font: 18px/1.4 "Nunito", "Roboto", "Segoe UI", sans-serif;
+  overscroll-behavior: none; /* kein versehentliches Neuladen durch Herunterziehen */
+}
+
+h1 { margin: 0 0 16px; font-size: 28px; line-height: 1.2; }
+h2 { margin: 0 0 12px; font-size: 24px; }
+p { margin: 0 0 12px; }
+
+button, input { font: inherit; color: inherit; }
+button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+button:focus, input:focus { outline: 3px solid #5b93c7; outline-offset: 2px; }
+
+/* ---------- Einrichtungsseiten ---------- */
+.seite {
+  display: flex;
+  flex-direction: column;
+  max-width: 860px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 20px 16px 0;
+}
+
+.fusszeile {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  margin: auto -4px 0;
+  padding: 12px 0;
+  background: var(--grund);
+}
+.fusszeile .knopf { flex: 1 1 auto; margin: 4px; }
+
+.knopf {
+  min-height: 52px;
+  padding: 10px 18px;
+  border: 2px solid var(--tinte);
+  border-radius: 14px;
+  background: var(--flaeche);
+  font-weight: 700;
+}
+.knopf:active { background: var(--creme); }
+.knopf.haupt { background: var(--tinte); color: #fff; }
+.knopf.haupt:active { background: #1d2d40; }
+.knopf.gefahr { border-color: var(--rot); color: #a92f23; }
+.knopf.gross { min-height: 68px; font-size: 22px; }
+.knopf:disabled { opacity: 0.4; cursor: default; }
+
+.meldung { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--creme); }
+.meldung:empty { display: none; }
+.meldung.fehler { background: #fbe0dc; color: #8f2318; }
+
+/* Aufgabenbilder. Die runde Ecke folgt dem gemalten Rahmen der Bilder. */
+.bild { display: block; width: 100%; height: 100%; border-radius: 11%; }
+.bild-ersatz {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  overflow: hidden;
+  border: 3px solid var(--tinte);
+  border-radius: 11%;
+  background: var(--creme);
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: break-word;
+}
+
+.icon { position: relative; display: block; flex: none; width: 48px; height: 48px; }
+.icon .bild-ersatz { padding: 1px; border-width: 2px; font-size: 9px; line-height: 1.1; }
+.icons { display: flex; flex-wrap: wrap; }
+.icons .icon { margin: 0 6px 6px 0; }
+
+/* Seite 1 */
+.vorlagen { margin: 0; padding: 0; list-style: none; }
+.karte, .vorlagen li {
+  margin-bottom: 14px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--flaeche);
+}
+.vorlagen h2 { margin: 0; font-size: 22px; overflow-wrap: break-word; }
+.zeitmodus-text { margin-bottom: 10px; color: var(--tinte-hell); }
+.karten-knoepfe { display: flex; margin: 6px -4px 0; }
+.karten-knoepfe .knopf { flex: 1; margin: 0 4px; }
+
+/* Seite 2 */
+.auswahl label, .schalter {
+  display: flex;
+  align-items: center;
+  min-height: 64px;
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--flaeche);
+  font-weight: 700;
+}
+.auswahl input, .schalter input { flex: none; width: 28px; height: 28px; margin: 0 14px 0 0; }
+
+/* Seite 3 */
+.auswahl-kopf {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 -16px 12px;
+  padding: 8px 16px;
+  background: var(--grund);
+  border-bottom: 2px solid var(--linie);
+}
+.auswahl-kopf .meldung { margin: 8px 0 0; }
+.leiste { display: flex; min-height: 64px; overflow-x: auto; padding: 6px 0; }
+.leiste-leer { margin: auto 0; color: var(--tinte-hell); }
+.gewaehlt {
+  flex: none;
+  min-width: 56px;
+  margin-right: 6px;
+  padding: 4px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+.gewaehlt.aktiv { background: var(--gelb); }
+.gewaehlt.fehlt .minuten-schild { color: #a92f23; }
+.minuten-schild { display: block; min-height: 20px; }
+.minuten-zeile { display: flex; align-items: center; padding-top: 6px; }
+.minuten-zeile label { flex: 1; margin-right: 12px; font-weight: 700; }
+input[type="number"], input[type="text"] {
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 2px solid var(--tinte);
+  border-radius: 12px;
+  background: var(--flaeche);
+}
+input[type="number"] { width: 110px; font-size: 22px; font-weight: 700; }
+
+.raster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-gap: 12px;
+  margin-bottom: 16px;
+}
+.kachel {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--flaeche);
+  font-weight: 700;
+}
+.kachel:active { background: var(--gelb); }
+.kachel-bild { position: relative; display: block; width: 100%; padding-top: 100%; }
+.kachel-bild > * { position: absolute; top: 0; left: 0; }
+.kachel-name { display: block; width: 100%; padding: 8px 2px 2px; overflow-wrap: break-word; }
+
+/* Seiten 4 und 5 */
+.feld { margin-bottom: 16px; padding: 16px; border-radius: 16px; background: var(--flaeche); }
+.feld label { display: block; margin-bottom: 8px; font-weight: 700; }
+.feld input[type="text"] { width: 100%; margin-bottom: 12px; }
+.hilfe { margin: 8px 0 0; color: var(--tinte-hell); }
+
+/* ---------- Ablauf ---------- */
+.ablauf, .abschluss {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.ablauf { display: flex; flex-direction: column; padding: 8px 14px 14px; }
+
+.ablauf-kopf { display: flex; flex: none; }
+.ablauf-kopf .leiste { flex: 1; min-width: 0; min-height: 80px; align-items: center; }
+.schritt { flex: none; margin: 0 4px; }
+/* automatische Ränder zentrieren, ohne beim Scrollen links etwas abzuschneiden */
+.schritt:first-child { margin-left: auto; }
+.schritt:last-child { margin-right: auto; }
+.schritt.kommend { opacity: 0.35; }
+.schritt.aktuell { width: 64px; height: 64px; margin-right: 10px; margin-left: 10px;
+  border-radius: 12px; box-shadow: 0 0 0 5px var(--gelb); }
+.schritt:first-child.aktuell { margin-left: auto; }
+.schritt:last-child.aktuell { margin-right: auto; }
+.ablauf-kopf .leiste::-webkit-scrollbar { display: none; }
+/* Platz für den Leuchtrand am Leistenanfang und -ende */
+.ablauf-kopf .leiste { padding-right: 8px; padding-left: 8px; }
+.abzeichen { position: absolute; right: -4px; bottom: -4px; width: 26px; height: 26px; }
+
+.eltern-ecke {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  margin: -8px -14px 0 0;
+  padding: 0;
+  border: 0;
+  background: radial-gradient(circle at 60% 40%, var(--linie) 0, var(--linie) 4px, transparent 5px);
+  touch-action: none;
+}
+
+/* Balken, Bild und "Fertig" sind gleich breit. --bildbreite setzt app.js. */
+.zeit { position: relative; display: flex; flex: none; flex-direction: column-reverse;
+  width: var(--bildbreite, 100%); margin: 0 auto 8px; }
+.balken { flex: none; height: 26px; overflow: hidden; border-radius: 13px; background: #fff; }
+.balken-fuellung { width: 100%; height: 100%; border-radius: 13px; background: #45a266; }
+.balken-fuellung.gelb { background: var(--gelb); }
+.balken-fuellung.rot { background: var(--rot); }
+.restzeit { text-align: right; font-size: 16px; line-height: 22px;
+  font-variant-numeric: tabular-nums; }
+.zeit-hinweis { flex: none; margin: 0 0 8px; padding: 6px 12px; border-radius: 12px;
+  background: var(--creme); font-weight: 700; text-align: center; }
+
+.ablauf-haupt { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.aktuelle-aufgabe {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.grosses-bild { position: relative; display: block; flex: 1; width: 100%; min-height: 0; }
+.grosses-bild .bild {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--bildbreite, 100%);
+  height: auto;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.grosses-bild .bild-ersatz { width: var(--bildbreite, 100%); margin: 0 auto; font-size: 34px; border-radius: 24px; }
+.grosser-name { display: block; flex: none; width: 100%; padding: 8px 0; font-size: 30px;
+  font-weight: 800; line-height: 1.15; }
+
+.fertig {
+  display: flex;
+  flex: none;
+  width: var(--bildbreite, 100%);
+  margin: 0 auto;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 92px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--gruen);
+  box-shadow: 0 6px 0 #1f5a34;
+  color: #fff;
+  font-size: 34px;
+  font-weight: 800;
+}
+.fertig:active { box-shadow: 0 2px 0 #1f5a34; transform: translateY(4px); }
+.fertig svg { width: 46px; height: 46px; margin-right: 14px; fill: none; stroke: #fff;
+  stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Handy im Querformat: zwei Hälften, links das Bild, rechts der Knopf.
+   --rand zentriert Balken, Bild und Knopf jeweils in ihrer Hälfte. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .ablauf { --rand: calc((50% - 7px - var(--bildbreite, 0px)) / 2); }
+  .zeit { margin-left: var(--rand); }
+  .restzeit { position: absolute; left: 100%; padding-left: 10px; line-height: 26px; }
+  .aktuelle-aufgabe { flex: none; width: calc(50% - 7px); }
+  .ablauf-kopf .leiste { min-height: 60px; padding-top: 5px; padding-bottom: 5px; }
+  .ablauf-kopf .icon { width: 38px; height: 38px; }
+  .ablauf-kopf .schritt.aktuell { width: 46px; height: 46px; }
+  .ablauf-haupt { flex-direction: row; }
+  .fertig { flex-direction: column; margin: 0 0 6px calc(14px + var(--rand)); }
+  .fertig svg { margin: 0; }
+}
+
+.ueberlagerung {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  padding: 12px;
+  overflow-y: auto;
+  background: rgba(42, 63, 88, 0.6);
+}
+.dialog { width: 100%; max-width: 380px; margin: auto; padding: 18px; border-radius: 20px;
+  background: var(--grund); text-align: center; }
+.dialog .knopf { display: block; width: 100%; margin-top: 10px; }
+
+/* ---------- Abschluss ---------- */
+.abschluss { display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 16px; text-align: center; }
+.abschluss > * { position: relative; }
+.abschluss h1 { margin: 8px 0; font-size: 40px; }
+.abschluss p { font-size: 22px; }
+.stern { flex: 0 1 300px; width: 80%; min-height: 80px; fill: var(--gelb); stroke: var(--tinte);
+  stroke-width: 3; stroke-linejoin: round; animation: stern-auftritt 0.9s ease-out; }
+@keyframes stern-auftritt {
+  from { transform: scale(0.2) rotate(-60deg); }
+  70% { transform: scale(1.12) rotate(6deg); }
+  to { transform: none; }
+}
+.abschluss .konfetti { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
+.konfetti i { position: absolute; top: -24px; width: 12px; height: 18px; border-radius: 3px;
+  animation: konfetti-fall 4s linear 4 both; }
+@keyframes konfetti-fall {
+  from { transform: translateY(0) rotate(0); }
+  to { transform: translateY(110vh) rotate(720deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stern { animation: none; }
+  .konfetti { display: none; }
+}
