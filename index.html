@@ -48,10 +48,11 @@
     <div class="auswahl-kopf">
       <div class="leiste" id="auswahl-leiste"></div>
       <div class="minuten-zeile" id="minuten-zeile">
-        <label for="aufgabe-minuten" id="minuten-text"></label>
-        <input type="number" id="aufgabe-minuten" min="1" step="1" inputmode="numeric" autocomplete="off">
+        <p class="minuten-text" id="minuten-text"></p>
+        <div class="minuten-knoepfe" id="minuten-knoepfe" role="group" aria-labelledby="minuten-text"></div>
       </div>
       <p class="meldung" role="status"></p>
+      <div class="reiter-leiste" id="reiter-leiste" role="group" aria-label="Kategorien"></div>
     </div>
     <div class="raster" id="aufgaben-raster"></div>
     <div class="fusszeile">
@@ -139,10 +140,9 @@
   <!-- Abschlussbildschirm -->
   <main class="abschluss" id="seite-abschluss" hidden>
     <div class="konfetti" id="konfetti" aria-hidden="true"></div>
-    <svg class="stern" viewBox="0 0 100 100" aria-hidden="true">
-      <path d="M50 8 L62 36 L93 39 L70 60 L77 91 L50 75 L23 91 L30 60 L7 39 L38 36 Z"/>
-    </svg>
-    <h1>Super gemacht!</h1>
+    <!-- je Aufgabe ein Stern oder eine Uhr -->
+    <div class="ergebnisse" id="ergebnisse" role="img"></div>
+    <h1 id="lob"></h1>
     <p id="gesamtdauer"></p>
     <button type="button" class="knopf haupt gross" id="zum-anfang">Zum Anfang</button>
   </main>

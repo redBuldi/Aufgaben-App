@@ -27,6 +27,8 @@ const TOENE_BEI_ROT = 10;
 const TON_ABSTAND_S = 0.18;       // Sekunden von Tonbeginn zu Tonbeginn
 const TON_DAUER_S = 0.13;
 
+const MINUTEN_AUSWAHL = [0.5, 1, 1.5, 2, 3, 4, 5]; // Knöpfe bei "Countdown je Aufgabe"
+
 const ZEITMODI = {
   gesamt: "Gesamtzeit für alle Aufgaben",
   je_aufgabe: "Countdown je Aufgabe",
@@ -39,6 +41,7 @@ const zustand = {
   meldung: { text: "", fehler: false },
   vorlagen: [],
   entwurf: neuerEntwurf(), // das, was gerade eingerichtet wird
+  kategorieIndex: 0,       // geöffneter Reiter auf Seite 3
   minutenIndex: -1,        // Aufgabe, deren Minuten auf Seite 3 bearbeitet werden
   ablauf: null             // laufender Ablauf, siehe startAblauf()
 };
@@ -62,13 +65,19 @@ function leeren(knoten) {
   while (knoten.firstChild) knoten.removeChild(knoten.firstChild);
 }
 
-/** Liefert die Liste aus manifest.js oder [], wenn die Datei fehlerhaft ist. */
-function leseManifest() {
+/** Liefert die Kategorien aus manifest.js oder [], wenn die Datei fehlerhaft ist. */
+function leseKategorien() {
   try {
-    return Array.isArray(AUFGABEN) ? AUFGABEN : [];
+    return AUFGABEN.filter(function (k) { return k && Array.isArray(k.aufgaben); });
   } catch (fehler) {
     return [];
   }
+}
+
+/** Alle Aufgaben aller Kategorien in einer Liste. */
+function leseManifest() {
+  return leseKategorien().reduce(function (alle, k) { return alle.concat(k.aufgaben); }, [])
+    .filter(Boolean);
 }
 
 /** Wandelt eine Eingabe in ganze Minuten um; null, wenn sie ungültig ist. */
@@ -77,6 +86,16 @@ function leseMinuten(wert) {
   if (!/^\d+$/.test(text)) return null;
   const zahl = Number(text);
   return Number.isSafeInteger(zahl) && zahl >= 1 ? zahl : null;
+}
+
+/** Prüft gespeicherte Minuten einer Aufgabe; hier sind auch halbe erlaubt. */
+function pruefeAufgabenMinuten(wert) {
+  return MINUTEN_AUSWAHL.indexOf(wert) >= 0 ? wert : leseMinuten(wert);
+}
+
+/** Minuten mit deutschem Komma, z. B. "1,5". */
+function formatiereMinuten(minuten) {
+  return String(minuten).replace(".", ",");
 }
 
 /** Aufgabenbild, das bei einem Ladefehler durch den Namen ersetzt wird. */
@@ -197,7 +216,7 @@ function loeseAufgabenAuf(eintraege) {
   eintraege.forEach(function (eintrag) {
     const aufgabe = findeAufgabe(eintrag);
     if (aufgabe) {
-      ergebnis.push({ datei: aufgabe.datei, name: aufgabe.name, minuten: leseMinuten(eintrag.minuten) });
+      ergebnis.push({ datei: aufgabe.datei, name: aufgabe.name, minuten: pruefeAufgabenMinuten(eintrag.minuten) });
     }
   });
   return ergebnis;
@@ -270,6 +289,7 @@ function beginneNeu() {
 
 function setzeEntwurf(entwurf) {
   zustand.entwurf = entwurf;
+  zustand.kategorieIndex = 0;
   $("vorlagen-name").value = "";
 }
 
@@ -377,6 +397,7 @@ function waehleMinutenIndex() {
 }
 
 function renderAufgabenwahl() {
+  renderReiter();
   renderRaster();
   renderAuswahl();
 }
@@ -384,14 +405,42 @@ function renderAufgabenwahl() {
 /** Alles außer dem Raster, damit beim Antippen die Kacheln stehen bleiben. */
 function renderAuswahl() {
   renderAuswahlLeiste();
-  renderMinutenfeld();
+  renderMinutenKnoepfe();
   renderAufgabenKnoepfe();
 }
 
+/** Ein Reiter je Kategorie im Manifest. */
+function renderReiter() {
+  const leiste = $("reiter-leiste");
+  const scrollStand = leiste.scrollLeft;
+  leeren(leiste);
+  leseKategorien().forEach(function (kategorie, index) {
+    const aktiv = index === zustand.kategorieIndex;
+    const reiter = element("button", "reiter", kategorie.kategorie || "Ohne Namen");
+    reiter.type = "button";
+    reiter.classList.toggle("aktiv", aktiv);
+    reiter.setAttribute("aria-pressed", String(aktiv));
+    reiter.onclick = function () { waehleKategorie(index); };
+    leiste.appendChild(reiter);
+  });
+  leiste.scrollLeft = scrollStand;
+}
+
+function waehleKategorie(index) {
+  zustand.kategorieIndex = index;
+  renderReiter();
+  renderRaster();
+}
+
+/** Zeigt die Aufgaben der geöffneten Kategorie. */
 function renderRaster() {
   const raster = $("aufgaben-raster");
-  if (raster.firstChild) return; // das Manifest ändert sich zur Laufzeit nicht
-  leseManifest().forEach(function (aufgabe) {
+  leeren(raster);
+  const aufgaben = leseKategorien()[zustand.kategorieIndex].aufgaben.filter(Boolean);
+  if (!aufgaben.length) {
+    raster.appendChild(element("p", "raster-leer", "In dieser Kategorie gibt es noch keine Aufgaben."));
+  }
+  aufgaben.forEach(function (aufgabe) {
     const kachel = element("button", "kachel");
     kachel.type = "button";
     const rahmen = element("span", "kachel-bild");
@@ -430,18 +479,28 @@ function erstelleGewaehlte(aufgabe, index) {
   knopf.classList.toggle("aktiv", index === zustand.minutenIndex);
   knopf.classList.toggle("fehlt", aufgabe.minuten === null);
   knopf.appendChild(erstelleIcon(aufgabe));
-  knopf.appendChild(element("span", "minuten-schild", aufgabe.minuten === null ? "?" : aufgabe.minuten + " min"));
+  knopf.appendChild(element("span", "minuten-schild", aufgabe.minuten === null ? "?" : formatiereMinuten(aufgabe.minuten) + " min"));
   knopf.onclick = function () { bearbeiteMinuten(index); };
   return knopf;
 }
 
-function renderMinutenfeld() {
+function renderMinutenKnoepfe() {
   const aufgabe = zustand.entwurf.aufgaben[zustand.minutenIndex];
   const sichtbar = brauchtMinuten() && Boolean(aufgabe);
   $("minuten-zeile").hidden = !sichtbar;
   if (!sichtbar) return;
   $("minuten-text").textContent = "Minuten für „" + aufgabe.name + "“";
-  $("aufgabe-minuten").value = aufgabe.minuten === null ? "" : aufgabe.minuten;
+  const bereich = $("minuten-knoepfe");
+  leeren(bereich);
+  MINUTEN_AUSWAHL.forEach(function (minuten) {
+    const gewaehlt = minuten === aufgabe.minuten;
+    const knopf = element("button", "minuten-knopf", formatiereMinuten(minuten));
+    knopf.type = "button";
+    knopf.classList.toggle("aktiv", gewaehlt);
+    knopf.setAttribute("aria-pressed", String(gewaehlt));
+    knopf.onclick = function () { setzeAufgabenMinuten(minuten); };
+    bereich.appendChild(knopf);
+  });
 }
 
 function renderAufgabenKnoepfe() {
@@ -453,14 +512,13 @@ function renderAufgabenKnoepfe() {
 function bearbeiteMinuten(index) {
   zustand.minutenIndex = index;
   renderAuswahl();
-  $("aufgabe-minuten").focus();
 }
 
 function fuegeAufgabeHinzu(aufgabe) {
   const offen = ersteOhneMinuten();
   if (offen >= 0) {
     bearbeiteMinuten(offen);
-    setzeMeldung("Bitte trage zuerst die Minuten ein (ganze Zahl, mindestens 1).", true);
+    setzeMeldung("Bitte wähle zuerst die Minuten aus.", true);
     return;
   }
   setzeMeldung("");
@@ -468,7 +526,8 @@ function fuegeAufgabeHinzu(aufgabe) {
   zustand.minutenIndex = zustand.entwurf.aufgaben.length - 1;
   renderAuswahl();
   $("auswahl-leiste").scrollLeft = $("auswahl-leiste").scrollWidth;
-  if (brauchtMinuten()) $("aufgabe-minuten").focus();
+  // Im Querformat scrollt der Kopf mit; die Minutenknöpfe dann ins Bild holen
+  if (brauchtMinuten()) $("minuten-zeile").scrollIntoView({ block: "nearest" });
 }
 
 function entferneLetzteAufgabe() {
@@ -478,14 +537,10 @@ function entferneLetzteAufgabe() {
   renderAuswahl();
 }
 
-function uebernehmeAufgabenMinuten(wert) {
-  const aufgabe = zustand.entwurf.aufgaben[zustand.minutenIndex];
-  if (!aufgabe) return;
-  aufgabe.minuten = leseMinuten(wert);
-  if (aufgabe.minuten !== null) setzeMeldung("");
-  // Das Eingabefeld selbst nicht neu rendern, sonst stört das beim Tippen.
-  renderAuswahlLeiste();
-  renderAufgabenKnoepfe();
+function setzeAufgabenMinuten(minuten) {
+  zustand.entwurf.aufgaben[zustand.minutenIndex].minuten = minuten;
+  setzeMeldung("");
+  renderAuswahl();
 }
 
 /* ----- Seite 4 ----- */
@@ -512,7 +567,7 @@ function renderSpeichern() {
   entwurf.aufgaben.forEach(function (aufgabe) {
     const eintrag = element("span", "gewaehlt");
     eintrag.appendChild(erstelleIcon(aufgabe));
-    if (brauchtMinuten()) eintrag.appendChild(element("span", "minuten-schild", aufgabe.minuten + " min"));
+    if (brauchtMinuten()) eintrag.appendChild(element("span", "minuten-schild", formatiereMinuten(aufgabe.minuten) + " min"));
     bereich.appendChild(eintrag);
   });
 }
@@ -600,12 +655,18 @@ function renderUebersicht() {
   leiste.scrollLeft += mitte - (leiste.clientWidth - aktuell.offsetWidth) / 2;
 }
 
+const UHR_SVG =
+  '<svg viewBox="0 0 24 24" fill="#fff" stroke="#2a3f58" stroke-width="3" stroke-linecap="round">' +
+  '<circle cx="12" cy="12" r="10"/><path d="M12 7v5l4 2" fill="none"/></svg>';
+const STERN_SVG =
+  '<svg viewBox="0 0 100 100" fill="#f0b429" stroke="#2a3f58" stroke-width="5" stroke-linejoin="round">' +
+  '<path d="M50 8 L62 36 L93 39 L70 60 L77 91 L50 75 L23 91 L30 60 L7 39 L38 36 Z"/></svg>';
+
 /** Grüner Haken oder kleine Uhr. */
 function erstelleAbzeichen(ergebnis) {
   const abzeichen = element("span", "abzeichen " + ergebnis);
   abzeichen.innerHTML = ergebnis === "verspaetet"
-    ? '<svg viewBox="0 0 24 24" fill="#fff" stroke="#2a3f58" stroke-width="3" stroke-linecap="round">' +
-      '<circle cx="12" cy="12" r="10"/><path d="M12 7v5l4 2" fill="none"/></svg>'
+    ? UHR_SVG
     : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#2f7d4a"/>' +
       '<path d="M6 12.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
   return abzeichen;
@@ -775,6 +836,14 @@ function spieleZeitendeTon() {
   spieleTon(392, 0.5, 1.2);
 }
 
+/** Kleine Fanfare für die Feier am Schluss. */
+function spieleJubel() {
+  bereiteAudioVor();
+  [523, 659, 784, 1047, 784, 1047].forEach(function (frequenz, i) { spieleTon(frequenz, i * 0.16, 0.3); });
+  [523, 659, 784].forEach(function (frequenz) { spieleTon(frequenz, 1.1, 1.4); });
+  [1319, 1568, 2093].forEach(function (frequenz, i) { spieleTon(frequenz, 1.5 + i * 0.14, 0.5); });
+}
+
 function stoppeToene() {
   aktiveToene.forEach(function (ton) {
     try { ton.stop(); } catch (fehler) { /* war schon beendet */ }
@@ -891,16 +960,55 @@ function schliesseAblaufAb() {
   zustand.ablauf.gesamtdauer = vergangenSeit(zustand.ablauf.ablaufStart);
   beendeAblauf();
   geheZu("abschluss");
+  if (warAllesPuenktlich()) spieleJubel();
+}
+
+function warAllesPuenktlich() {
+  return zustand.ablauf.ergebnisse.every(function (e) { return e === "puenktlich"; });
 }
 
 /** Ein Doppeltipp auf "Fertig" soll die Lobseite nicht gleich wieder schließen. */
 function verlasseAbschluss() {
-  if (Date.now() - zustand.ablauf.letzterWechsel >= TIPP_SPERRE_MS) beginneNeu();
+  if (Date.now() - zustand.ablauf.letzterWechsel < TIPP_SPERRE_MS) return;
+  stoppeToene();
+  beginneNeu();
 }
 
+/** Feier, wenn alles in der Zeit war; sonst Sterne und Uhren ohne Konfetti. */
 function renderAbschluss() {
+  const feier = warAllesPuenktlich();
+  $("seite-abschluss").classList.toggle("feier", feier);
+  $("lob").textContent = feier ? "Super gemacht!" : "Geschafft!";
   $("gesamtdauer").textContent = "Gesamtzeit: " + formatiereDauer(zustand.ablauf.gesamtdauer);
-  renderKonfetti();
+  renderErgebnisse(feier);
+  leeren($("konfetti"));
+  if (feier) renderKonfetti();
+}
+
+/** Ein Stern je pünktlicher, eine Uhr je verspäteter Aufgabe, in Reihenfolge. */
+function renderErgebnisse(feier) {
+  const ergebnisse = zustand.ablauf.ergebnisse;
+  const bereich = $("ergebnisse");
+  leeren(bereich);
+  bereich.style.setProperty("--groesse", symbolGroesse(ergebnisse.length) + "px");
+  ergebnisse.forEach(function (ergebnis, index) {
+    const symbol = element("span", "ergebnis " + ergebnis);
+    symbol.innerHTML = ergebnis === "verspaetet" ? UHR_SVG : STERN_SVG;
+    symbol.style.setProperty("--richtung", index % 2 ? "-1" : "1");
+    symbol.style.animationDelay = index * (feier ? 0.35 : 0.2) + "s";
+    bereich.appendChild(symbol);
+  });
+  const sterne = ergebnisse.filter(function (e) { return e === "puenktlich"; }).length;
+  bereich.setAttribute("aria-label", "Sterne: " + sterne + ", Uhren: " + (ergebnisse.length - sterne));
+}
+
+/** Je mehr Aufgaben, desto kleiner die Symbole, damit alle Platz haben. */
+function symbolGroesse(anzahl) {
+  if (anzahl === 1) return 150;
+  if (anzahl <= 3) return 90;
+  if (anzahl <= 9) return 68;
+  if (anzahl <= 24) return 44;
+  return 28;
 }
 
 function formatiereDauer(millisekunden) {
@@ -916,7 +1024,6 @@ function formatiereDauer(millisekunden) {
 function renderKonfetti() {
   const farben = ["#f0b429", "#cf4436", "#45a266", "#5b93c7", "#8f6bb3"];
   const flaeche = $("konfetti");
-  leeren(flaeche);
   for (let i = 0; i < 50; i++) {
     const schnipsel = element("i");
     schnipsel.style.left = Math.random() * 100 + "%";
@@ -948,7 +1055,6 @@ function verbindeEinrichtung() {
     feld.addEventListener("change", function () { zustand.entwurf.zeitmodus = feld.value; });
   });
   beiKlick("letzte-entfernen", entferneLetzteAufgabe);
-  $("aufgabe-minuten").addEventListener("input", function () { uebernehmeAufgabenMinuten(this.value); });
   $("gesamt-minuten").addEventListener("input", function () { uebernehmeGesamtMinuten(this.value); });
   $("vorlesen").addEventListener("change", function () { zustand.entwurf.vorlesen = this.checked; });
   $("vorlagen-name").addEventListener("input", function () { setzeMeldung(""); });
