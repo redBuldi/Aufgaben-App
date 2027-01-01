@@ -108,7 +108,7 @@ function erstelleBild(aufgabe) {
       bild.parentNode.replaceChild(element("span", "bild-ersatz", aufgabe.name), bild);
     }
   };
-  bild.src = BILDER_ORDNER + encodeURIComponent(aufgabe.datei);
+  bild.src = BILDER_ORDNER + aufgabe.datei.split("/").map(encodeURIComponent).join("/");
   return bild;
 }
 
@@ -203,9 +203,18 @@ function loescheVorlage(name) {
   else beginneNeu();
 }
 
+/** Dateiname ohne Unterordner. */
+function ohneOrdner(datei) {
+  return String(datei).split("/").pop();
+}
+
 /** Sucht die Manifest-Aufgabe zu einem gespeicherten Eintrag. */
 function findeAufgabe(eintrag) {
-  const treffer = leseManifest().filter(function (a) { return a.datei === eintrag.datei; });
+  let treffer = leseManifest().filter(function (a) { return a.datei === eintrag.datei; });
+  if (!treffer.length) {
+    // Das Bild wurde in einen anderen Ordner verschoben: über den Dateinamen suchen
+    treffer = leseManifest().filter(function (a) { return ohneOrdner(a.datei) === ohneOrdner(eintrag.datei); });
+  }
   const genau = treffer.filter(function (a) { return a.name === eintrag.name; });
   return genau[0] || treffer[0] || null;
 }
@@ -429,6 +438,8 @@ function renderReiter() {
 function waehleKategorie(index) {
   zustand.kategorieIndex = index;
   renderReiter();
+  // Einen angeschnittenen Reiter ganz ins Bild holen
+  $("reiter-leiste").children[index].scrollIntoView({ block: "nearest", inline: "nearest" });
   renderRaster();
 }
 
